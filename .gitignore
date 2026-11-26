@@ -19,4 +19,8 @@ desktop.ini
 *.log
 *.tmp
 *.bak
+*.mp4
+
+# Documentación interna / planificación
+docs/
 

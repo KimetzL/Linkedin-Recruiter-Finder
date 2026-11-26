@@ -1,64 +1,53 @@
-# 🎯 LinkedIn Recruiter Finder
+# LinkedIn Recruiter Finder
 
-> **Extensión de Google Chrome (Manifest V3)** diseñada para detectar, extraer y guardar automáticamente los recruiters y equipos de contratación de las ofertas de empleo de LinkedIn conforme navegas. Ideal para optimizar tu búsqueda de empleo, prospección activa y candidaturas a *internships* o *trainee programs*.
+> **Extensión de Google Chrome (Manifest V3)** diseñada para detectar, extraer y gestionar automáticamente ofertas de empleo en LinkedIn que muestran al recruiter o equipo de contratación, con modo **Auto-Pilot**, **extracción inteligente de salarios**, **modal de detalle** y **backup CSV/JSON**.
 
 ![Manifest V3](https://img.shields.io/badge/Chrome_Extension-Manifest_V3-0a66c2?logo=googlechrome&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/Language-Vanilla_JavaScript-f7df1e?logo=javascript&logoColor=black)
-![License](https://img.shields.io/badge/License-MIT-22c55e)
+![Version](https://img.shields.io/badge/Version-1.2.0-22c55e)
+![License](https://img.shields.io/badge/License-MIT-green)
 
 ---
 
 ## ✨ Características Principales
 
-- 🤖 **Detección Automática en Tiempo Real:** Analiza el DOM de las ofertas de LinkedIn y detecta bloques del equipo de contratación (`Meet the hiring team`, perfiles de anunciantes, etc.).
-- 📌 **Panel Lateral Integrado (Side Panel API):** Permite ver y gestionar los recruiters sin necesidad de cambiar de pestaña ni perder el foco de tu búsqueda.
-- 🗂️ **Tarjetas Informativas Completas:**
-  - Avatar, nombre y titular del recruiter.
-  - Título del puesto de la oferta, nombre de la empresa y ubicación.
-  - Enlaces directos a: **Oferta en LinkedIn**, **Perfil del Recruiter** y **Mensaje directo** (si está habilitado).
-  - Fecha en la que guardaste la oferta.
-- 🗑️ **Eliminación con Confirmación Modal:**
-  - Borrado individual de ofertas con ventana de confirmación para evitar accidentes.
-  - Borrado masivo con confirmación de seguridad.
-  - Animación suave de salida al descartar contactos.
-- 🔍 **Búsqueda y Filtrado Instantáneo:** Filtra en tiempo real por nombre de recruiter, empresa, puesto o ubicación.
-- 📊 **Métricas y Estadísticas:** Conteo en vivo de ofertas guardadas, número de empresas distintas y ofertas agregadas hoy.
-- 📥 **Exportación a CSV:** Descarga toda tu lista en un archivo CSV compatible con Excel, Google Sheets o Notion con un solo clic.
-- 🔔 **Toasts Visuales:** Notificación flotante sutil cada vez que se guarda automáticamente un nuevo contacto.
+- 🤖 **Detección Automática en Tiempo Real:** Analiza el DOM de LinkedIn Jobs mediante `MutationObserver` y escaneo periódico para detectar bloques del equipo de contratación (*Meet the hiring team*, *Anunciante del empleo*), filtrando falsos positivos como sugerencias de red o alumni.
+- 🚀 **Modo Auto-Pilot Inteligente:**
+  - Recorre de forma autónoma las ofertas de la lista de resultados (`/jobs/search/` y `/jobs/search-results/`), una a una y sin abandonar la vista dividida.
+  - Control de velocidad configurable (*Seguro 3.0s*, *Normal 2.0s*, *Rápido 1.2s* con *jitter* aleatorio) y límite máximo de ofertas por sesión.
+  - Manejo de listas virtualizadas mediante scroll físico controlado y **paginación automática** hasta el final de la búsqueda.
+- 💰 **Motor Dual de Extracción de Salario:**
+  - Prioridad 1: Cabecera superior (*Top Card*) de LinkedIn (ej. `72,3K USD/yr - 75K USD/yr`, `45 USD/hr - 50 USD/hr`).
+  - Prioridad 2: Descripción de la oferta con normalización Unicode (`NFKD`, compatible con negritas matemáticas como `𝗦𝗮𝗹𝗮𝗿𝘆`), soporte de rangos con guion/em-dash (`$60,000–$70,000`), `Up to $X` y normalización automática de unidad (`/hr` o `/yr`).
+- 📌 **Panel Lateral Integrado (Side Panel API):**
+  - Métricas en vivo: ofertas guardadas, empresas distintas y ofertas añadidas hoy.
+  - Buscador instantáneo por recruiter, empresa, puesto o ubicación.
+  - Tarjetas con acceso directo al **perfil del recruiter**, **mensaje directo** (si está habilitado), **oferta en LinkedIn**, salario y fecha.
+- 📋 **Modal de Detalle y "Copiar todo":**
+  - Vista completa con la descripción íntegra (*Acerca del empleo*), metadatos y un botón **Copiar todo** para pegar la ficha formateada en Notion, CRM o notas.
+- 📥 **Exportación CSV y Backup JSON con Deduplicación:**
+  - **CSV** compatible con Excel y Google Sheets (con BOM UTF-8).
+  - **Backup JSON** completo (exportar e importar) con deduplicación automática por `jobId` para migrar o restaurar tu base de datos entre ordenadores sin duplicar ofertas.
+- 🗑️ **Confirmación Modal y Notificaciones:** Modales de seguridad para borrado individual o masivo y *toasts* discretos al guardar un nuevo contacto.
 
 ---
 
-## 🚀 Instalación en Modo Desarrollador
+## 🏗️ Arquitectura y Retos Técnicos
 
-Dado que es una extensión no empaquetada, puedes instalarla en menos de 1 minuto:
+```text
+LinkedIn DOM ──► content/ (salary-extractor, job-parser, autopilot, content.js)
+                        │
+                        ▼  chrome.runtime messages
+                 background.js (Service Worker + chrome.storage.local)
+                        │
+                        ▼  state sync & commands
+                 sidepanel/ (UI reactiva, filtros, CSV/JSON, orquestador Auto-Pilot)
+```
 
-1. **Clona o descarga este repositorio** en tu ordenador:
-   ```bash
-   git clone https://github.com/TU_USUARIO/linkedin-recruiter-finder.git
-   ```
-   *(O descarga el archivo ZIP y descomprímelo).*
-
-2. Abre **Google Chrome** (o cualquier navegador basado en Chromium como Brave, Edge u Opera) y accede a:
-   ```text
-   chrome://extensions/
-   ```
-
-3. Activa el interruptor de **"Modo de desarrollador"** (ubicado en la esquina superior derecha).
-
-4. Haz clic en el botón **"Cargar descomprimida"** (*Load unpacked*).
-
-5. Selecciona la carpeta raíz del proyecto (`Linkedin`).
-
-6. ¡Listo! Verás el icono 🎯 en tu barra de extensiones. Puedes fijarlo para acceder con un clic.
-
----
-
-## 💡 Cómo Usarla
-
-1. Haz clic en el icono de la extensión para abrir el **Panel Lateral** (*Side Panel*).
-2. Navega por LinkedIn Jobs (por ejemplo, buscando *"internship"*, *"junior developer"*, *"trainee"* o el puesto de tu interés).
-3. Conforme entres en ofertas de empleo que cuenten con recruiter visible, la extensión lo detectará automáticamente y mostrará una notificación visual en la esquina inferior.
-4. Consulta todos tus contactos acumulados en el panel lateral, accede a sus perfiles para enviarles un mensaje personalizado o exporta la lista a CSV para tu seguimiento.
+### Retos técnicos resueltos
+1. **Listas virtualizadas de LinkedIn:** LinkedIn solo mantiene montadas en el DOM unas pocas tarjetas visibles. El Auto-Pilot combina identificación por URN/Job ID numérico, scroll físico acotado al contenedor real de la lista (evitando `window.scrollBy`) y eventos sintéticos `scroll`/`wheel` para activar la carga diferida.
+2. **Deduplicación sin falsos positivos por título:** En búsquedas amplias muchas ofertas comparten el mismo título exacto. El parser extrae el Job ID desde atributos (`data-occludable-job-id`, `data-chameleon-result-urn`, URNs `jobPosting:...`) y jerarquía DOM para procesar cada oferta una a una sin saltos.
+3. **Navegación segura en SPA:** Al seleccionar tarjetas desde código, se interactúa con los contenedores `div[role="button"]`/`li` y se interceptan clicks accidentales sobre enlaces `<a>` para actualizar el panel derecho sin provocar recargas de página completa.
 
 ---
 
@@ -66,62 +55,58 @@ Dado que es una extensión no empaquetada, puedes instalarla en menos de 1 minut
 
 ```text
 Linkedin/
-├── icons/               # Iconos en múltiples resoluciones (16, 48, 128 px)
-│   ├── icon-16.png
-│   ├── icon-48.png
-│   ├── icon-128.png
-│   ├── icon-16.svg
-│   ├── icon-48.svg
-│   └── icon-128.svg
-├── sidepanel/           # Panel lateral de la extensión
-│   ├── sidepanel.html   # Estructura del panel y modal de confirmación
-│   ├── sidepanel.css    # Tema oscuro, barra de scroll y diseño responsivo
-│   └── sidepanel.js     # Lógica reactiva, filtrado, confirmaciones y storage
-├── background.js        # Service Worker (gestión de storage y apertura del panel)
-├── content.js           # Content Script inyectado en LinkedIn (detección DOM)
-├── manifest.json        # Manifiesto de configuración de Chrome (MV3)
-├── .gitignore           # Archivos ignorados por Git
-└── README.md            # Documentación del proyecto
+├── content/
+│   ├── salary-extractor.js  # Motor dual de extracción y normalización de salarios
+│   ├── job-parser.js        # Extracción de recruiter, metadatos y descripción
+│   └── autopilot.js         # Actor de Auto-Pilot (tarjetas, scroll virtual, paginación)
+├── icons/                   # Iconos PNG y SVG en 16, 48 y 128 px
+├── sidepanel/
+│   ├── sidepanel.html       # Estructura del Side Panel y modales nativos <dialog>
+│   ├── sidepanel.css        # Tema oscuro, badges y diseño responsivo
+│   └── sidepanel.js         # Lógica UI, filtros, CSV/JSON y orquestador Auto-Pilot
+├── background.js            # Service Worker (persistencia, deduplicación y relay)
+├── content.js               # Orquestador principal y MutationObserver
+├── manifest.json            # Configuración Chrome Extension Manifest V3
+├── .gitignore
+└── README.md
 ```
+
+---
+
+## 🚀 Instalación en Modo Desarrollador
+
+1. Clona o descarga este repositorio:
+   ```bash
+   git clone https://github.com/KimetzL/linkedin-recruiter-finder.git
+   ```
+2. Abre Google Chrome (o cualquier navegador basado en Chromium) y entra en:
+   ```text
+   chrome://extensions/
+   ```
+3. Activa el **Modo de desarrollador** en la esquina superior derecha.
+4. Pulsa **"Cargar descomprimida"** (*Load unpacked*) y selecciona la carpeta del proyecto.
+5. Fija el icono de la extensión en la barra de Chrome y haz clic para abrir el **Panel Lateral**.
+
+---
+
+## 💡 Cómo Usarla
+
+1. Abre el **Panel Lateral** haciendo clic en el icono de la extensión.
+2. Entra en **LinkedIn Jobs** y realiza cualquier búsqueda de empleo.
+3. **Modo manual:** al navegar por ofertas que muestren recruiter visible, se guardarán automáticamente con una notificación en pantalla.
+4. **Modo Auto-Pilot:** configura el retardo y el límite de ofertas en el panel y pulsa **Auto-Pilot** para que recorra la lista y cambie de página automáticamente.
+5. Usa **Info** para ver la descripción completa o copiar la ficha, y los botones superiores para exportar a **CSV** o hacer backup/importación en **JSON**.
 
 ---
 
 ## 🛠️ Tecnologías Utilizadas
 
-- **Manifest V3** de Google Chrome.
-- **Chrome APIs:** `chrome.sidePanel`, `chrome.storage.local`, `chrome.runtime`.
-- **Vanilla JavaScript:** Sin dependencias externas ni compiladores requeridos.
-- **HTML5 & CSS3:** Variables CSS, animaciones suaves, diseño fluido y tipografía moderna Inter.
-
----
-
-## 📤 Subir a tu propio GitHub
-
-Si quieres subir este proyecto a tu cuenta de GitHub, ejecuta los siguientes comandos en tu terminal dentro de la carpeta del proyecto:
-
-```bash
-# 1. Comprobar archivos preparados
-git status
-
-# 2. Añadir todos los archivos
-git add .
-
-# 3. Crear el commit inicial
-git commit -m "feat: initial release of LinkedIn Recruiter Finder"
-
-# 4. Asegurar la rama principal main
-git branch -M main
-
-# 5. Vincular con tu repositorio remoto de GitHub
-git remote add origin https://github.com/TU_USUARIO/TU_REPOSITORIO.git
-
-# 6. Subir el proyecto
-git push -u origin main
-```
+- **Chrome Extensions Manifest V3** (`sidePanel`, `storage`, `tabs`, `runtime`)
+- **Vanilla JavaScript (ES2022)** sin dependencias externas ni *bundlers*
+- **HTML5 & CSS3** (`<dialog>` nativo, variables CSS, animaciones)
 
 ---
 
 ## 📄 Licencia
 
-Este proyecto está bajo la Licencia [MIT](https://opensource.org/licenses/MIT). Puedes utilizarlo, modificarlo y distribuirlo libremente.
-
+Este proyecto está bajo la Licencia [MIT](https://opensource.org/licenses/MIT).
