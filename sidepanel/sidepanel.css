@@ -74,6 +74,14 @@ html, body {
   filter: drop-shadow(0 0 8px rgba(10, 102, 194, 0.5));
 }
 
+.logo-icon-img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 6px rgba(10, 102, 194, 0.4));
+}
+
 .logo-title {
   font-size: 15px;
   font-weight: 700;
