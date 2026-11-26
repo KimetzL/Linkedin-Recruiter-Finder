@@ -14,6 +14,9 @@
   const statTotal = document.getElementById('stat-total');
   const statCompanies = document.getElementById('stat-companies');
   const statToday = document.getElementById('stat-today');
+  const btnImportJson = document.getElementById('btn-import-json');
+  const btnExportJson = document.getElementById('btn-export-json');
+  const importFileInput = document.getElementById('import-file-input');
   const btnExport = document.getElementById('btn-export');
   const btnClear = document.getElementById('btn-clear');
 
@@ -303,6 +306,83 @@
     URL.revokeObjectURL(url);
 
     showPanelToast(`✓ Exportadas ${allJobs.length} ofertas a CSV`);
+  }
+
+  // ── Exportar backup a JSON ─────────────────────────────────────────────────
+  function exportToJSON() {
+    if (allJobs.length === 0) {
+      showPanelToast('No hay ofertas para exportar', 'info');
+      return;
+    }
+
+    const payload = {
+      app: 'LinkedIn Recruiter Finder',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      count: allJobs.length,
+      jobs: allJobs
+    };
+
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `linkedin-recruiters-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+
+    showPanelToast(`✓ Backup JSON exportado (${allJobs.length} ofertas)`);
+  }
+
+  // ── Importar backup desde JSON (con deduplicación) ─────────────────────────
+  async function handleImportFile(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const rawJobs = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.jobs) ? parsed.jobs : null);
+
+      if (!rawJobs) {
+        showPanelToast('Formato JSON no válido (se esperaba una lista de ofertas)', 'info');
+        return;
+      }
+
+      const validJobs = rawJobs
+        .filter(item => item && typeof item === 'object' && (item.jobId || item.recruiterProfileUrl || item.jobUrl || item.jobTitle))
+        .map(item => ({
+          ...item,
+          jobId: String(item.jobId || item.recruiterProfileUrl || item.jobUrl || `${item.jobTitle}_${item.company || ''}`)
+        }));
+
+      if (validJobs.length === 0) {
+        showPanelToast('El archivo JSON no contiene ofertas válidas', 'info');
+        return;
+      }
+
+      chrome.runtime.sendMessage({ type: 'IMPORT_JOBS', jobs: validJobs }, (response) => {
+        if (chrome.runtime.lastError || !response?.success) {
+          showPanelToast('Error al importar las ofertas', 'info');
+          return;
+        }
+        allJobs = response.jobs || allJobs;
+        renderJobs();
+        updateStats();
+
+        if (response.added > 0) {
+          const skipText = response.skipped > 0 ? ` (${response.skipped} duplicadas omitidas)` : '';
+          showPanelToast(`✓ Importadas ${response.added} ofertas nuevas${skipText}`);
+        } else {
+          showPanelToast(`Sin novedades (${response.skipped} ofertas ya existían)`, 'info');
+        }
+      });
+    } catch (err) {
+      console.error('Error leyendo JSON importado:', err);
+      showPanelToast('No se pudo leer el archivo JSON', 'info');
+    } finally {
+      importFileInput.value = '';
+    }
   }
 
   // ── Limpiar todo (con confirmación) ────────────────────────────────────────
@@ -668,6 +748,13 @@
     renderJobs();
   });
 
+  if (btnImportJson && importFileInput) {
+    btnImportJson.addEventListener('click', () => importFileInput.click());
+    importFileInput.addEventListener('change', handleImportFile);
+  }
+  if (btnExportJson) {
+    btnExportJson.addEventListener('click', exportToJSON);
+  }
   btnExport.addEventListener('click', exportToCSV);
   btnClear.addEventListener('click', clearAll);
 

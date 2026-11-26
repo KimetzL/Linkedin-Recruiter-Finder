@@ -22,6 +22,16 @@
           </div>
         </div>
         <div class="header-actions">
+          <button id="btn-import-json" class="btn-icon" title="Importar backup JSON">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </button>
+          <button id="btn-export-json" class="btn-icon btn-json" title="Exportar backup JSON">
+            <span class="btn-json-label">{}</span>
+          </button>
           <button id="btn-export" class="btn-icon" title="Exportar a CSV">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
@@ -37,6 +47,7 @@
               <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/>
             </svg>
           </button>
+          <input type="file" id="import-file-input" accept=".json,application/json" style="display: none;" />
         </div>
       </div>
 

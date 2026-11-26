@@ -80,6 +80,51 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (message.type === 'IMPORT_JOBS') {
+    (async () => {
+      const incoming = Array.isArray(message.jobs) ? message.jobs : [];
+      const { jobs = [] } = await chrome.storage.local.get('jobs');
+
+      const existingIds = new Set(jobs.map(j => String(j.jobId)));
+      const newJobs = [];
+      let skipped = 0;
+
+      for (const item of incoming) {
+        if (!item || typeof item !== 'object') continue;
+        const jobId = item.jobId ? String(item.jobId) : '';
+        if (!jobId) {
+          skipped++;
+          continue;
+        }
+        if (existingIds.has(jobId)) {
+          skipped++;
+          continue;
+        }
+        existingIds.add(jobId);
+        newJobs.push({
+          ...item,
+          jobId,
+          savedAt: item.savedAt || new Date().toISOString()
+        });
+      }
+
+      const merged = [...newJobs, ...jobs].sort((a, b) => {
+        const da = a.savedAt ? new Date(a.savedAt).getTime() : 0;
+        const db = b.savedAt ? new Date(b.savedAt).getTime() : 0;
+        return db - da;
+      });
+
+      await chrome.storage.local.set({ jobs: merged });
+      sendResponse({
+        success: true,
+        added: newJobs.length,
+        skipped,
+        jobs: merged
+      });
+    })();
+    return true;
+  }
+
   // ── Relay de comandos de Autopilot entre Sidepanel y Content Script ──────
   if (message.type?.startsWith('AUTOPILOT_')) {
     // Si viene del panel lateral, reenviar a la pestaña activa de LinkedIn
